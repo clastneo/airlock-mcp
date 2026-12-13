@@ -1,0 +1,10 @@
+[project]
+name = "airlock-local-mcp"
+version = "1.0.0"
+description = "Local stdio MCP server and SSE watcher for Airlock MCP (Zero-RCE Docker Hub on 127.0.0.1:8787)"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.28.0",
+    "mcp>=2.0.0",
+    "python-dotenv>=1.0.1",
+]

@@ -1,0 +1,44 @@
+services:
+  hub:
+    build:
+      context: ./hub
+    container_name: airlock-hub
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PORT: "8787"
+      DB_PATH: /data/hub.sqlite
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://mcp.example.com}
+      OAUTH_CLIENT_ID: ${OAUTH_CLIENT_ID}
+      OAUTH_CLIENT_SECRET: ${OAUTH_CLIENT_SECRET}
+      OWNER_PASSWORD: ${OWNER_PASSWORD}
+      WORKER_SECRET: ${WORKER_SECRET}
+      ALLOWED_REDIRECT_DOMAINS: ${ALLOWED_REDIRECT_DOMAINS:-googleusercontent.com,google.com}
+      NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}
+      NOTIFY_WEBHOOK_FORMAT: ${NOTIFY_WEBHOOK_FORMAT:-auto}
+      NOTIFY_WEBHOOK_TOKEN: ${NOTIFY_WEBHOOK_TOKEN:-}
+      NOTIFY_WEBHOOK_ACTORS: ${NOTIFY_WEBHOOK_ACTORS:-local}
+      NOTIFY_WEBHOOK_EVENTS: ${NOTIFY_WEBHOOK_EVENTS:-result.pushed,message.posted,direction.updated,task.updated}
+    ports:
+      # Localhost ONLY: local MCP clients connect via 127.0.0.1:8787
+      - "127.0.0.1:8787:8787"
+    volumes:
+      # Isolated data volume ONLY (zero host PC filesystem access)
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: airlock-cloudflared
+    restart: unless-stopped
+    depends_on:
+      hub:
+        condition: service_healthy
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro

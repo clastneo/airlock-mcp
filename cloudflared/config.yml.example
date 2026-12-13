@@ -1,0 +1,15 @@
+# Example Cloudflare Tunnel config.
+# Run .\setup-cloudflare.ps1 (Windows) or ./setup-cloudflare.sh (macOS/Linux) to generate cloudflared/config.yml automatically.
+# Never commit your real config.yml or <tunnel-id>.json credentials file!
+
+tunnel: YOUR-TUNNEL-UUID
+credentials-file: /etc/cloudflared/YOUR-TUNNEL-UUID.json
+
+ingress:
+  # Double lock: block /api/local/* at the Cloudflare Tunnel layer as well as inside the Hub server
+  - hostname: mcp.example.com
+    path: ^/api/local
+    service: http_status:403
+  - hostname: mcp.example.com
+    service: http://hub:8787
+  - service: http_status:404
